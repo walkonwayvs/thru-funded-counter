@@ -32,22 +32,50 @@ curl -fsSL https://github.com/fullstorydev/grpcurl/releases/download/v1.9.1/grpc
 
 ## Usage
 
+Quick count (no resume):
+
 ```bash
 bash count_funded.sh
 ```
 
-Adjust `PAGE_SIZE`, `MAX_RETRIES`, and `BACKOFF` at the top of the script if
+Full resumable census (recommended — survives the RPC timeouts):
+
+```bash
+bash census.sh            # start, or resume from a saved checkpoint
+bash census.sh --fresh    # ignore any checkpoint and start over
+```
+
+`census.sh` writes a checkpoint (`census_checkpoint.json`) after every page, so
+if the run is interrupted — killed, disconnected, or paused by repeated RPC
+failures — re-running it resumes from the last completed page with no
+double-counting. When pagination ends (the node returns no next-page token) it
+writes a timestamped `census_result_<UTC>.json` with the final count and run
+metadata, and removes the checkpoint.
+
+Adjust `PAGE_SIZE`, `MAX_RETRIES`, and `BACKOFF` at the top of either script if
 needed.
+
+## Resume correctness test
+
+`test_resume.sh` proves the checkpoint logic without touching the network: it
+stubs the RPC with a fixed multi-page dataset, interrupts a scan partway,
+resumes it, and asserts the resumed total equals a clean full-run total (no
+double-counting, no lost pages).
+
+```bash
+bash test_resume.sh
+```
 
 ## Findings (as of 2026-07-22)
 
 Observations from running this against `rpc.alphanet.thru.org` during
 development. These are point-in-time notes, not a formal audit.
 
-- **Funded accounts: 34,000+ and still climbing when the run was stopped.** The
-  count was not run to completion, so this is a floor, not a final total. It
-  indicates the alphanet is heavily populated with funded accounts — consistent
-  with large-scale automated account creation ahead of a possible retro reward.
+- **Funded accounts: 652,712** (complete census, 653 pages, 127 retries;
+  pagination ended with no next-page token). Run on 2026-07-22. This indicates
+  the alphanet is very heavily populated with funded accounts — consistent with
+  large-scale automated account creation ahead of a possible retro reward. See
+  the `census_result_*.json` file for the full run metadata.
 - **RPC instability under light load.** Basic paginated reads returned
   `Deadline expired` / `context deadline exceeded` and
   `The service is currently unavailable ... reset reason: overflow` errors
