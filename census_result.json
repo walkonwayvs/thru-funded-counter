@@ -1,0 +1,1 @@
+{"network":"thru-alphanet","endpoint":"rpc.alphanet.thru.org:443","filter":"account.meta.balance > uint(0)","funded_accounts":652712,"pages_fetched":653,"retries":127,"errors":127,"pagination_complete":true,"no_next_page_token":true,"started_at":"2026-07-22T08:16:22Z","finished_at":"2026-07-22T10:45:54Z"}
